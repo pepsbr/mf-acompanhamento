@@ -1,0 +1,10 @@
+Extrato Conta Corrente
+Conta;12345678
+Período;01/11/2026 a 30/11/2026
+Saldo Total;R$ 1.000,00
+
+Data Lançamento;Histórico;Descrição;Valor;Saldo
+03/11/2026;Pix enviado;PIX ENVIADO MARIA SILVA;-120,00;880,00
+05/11/2026;Pix recebido;PIX RECEBIDO JOAO;1.500,00;2.380,00
+08/11/2026;Pagamento efetuado;PAGAMENTO FATURA CARTAO INTER;-800,00;1.580,00
+10/11/2026;Compra no débito;COMPRA SUPERMERCADO BH;-210,35;1.369,65
