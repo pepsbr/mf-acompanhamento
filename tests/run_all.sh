@@ -11,3 +11,4 @@ echo "== envio para Google Planilhas (fila, offline, erros)"; python3 tests/test
 echo "== link de conexão"; python3 tests/test_gs3.py | tail -3
 echo "== geral (sincronização entre aparelhos, offline)"; python3 tests/test_pwa.py | tail -4
 echo "== importação de vários arquivos"; python3 tests/test_multi.py | tail -6
+echo "== exportar Excel"; python3 tests/test_xlsx.py | tail -4

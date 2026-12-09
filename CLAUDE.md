@@ -22,7 +22,8 @@ Lançar gastos semanais e, no mês, ver entradas e saídas, maiores gastos, tipo
 5. **Sem diálogos nativos** (`alert/confirm/prompt`): usar `askConfirm` e `toast`. Eles são bloqueados em pré-visualizações e apps embutidos.
 6. **localStorage pode falhar**: sempre dentro de try/catch, com fallback em memória.
 7. Tema é por aparelho (`meufinanceiro.theme`); config do Google também (`meufinanceiro.gs`). Nenhum dos dois sincroniza.
-8. Envio ao Google é de **mão única** (app → planilha), por id com versão `u`; só escreve nas colunas A:E e L:M da aba Lançamentos.
+8. **Exportar Excel** (`exportXlsx`) edita o modelo `planilha/Meu Financeiro - Planilha de Custos.xlsx` (sheet1..5.xml, 1500 lançamentos, 60 categorias). Se regenerar o modelo com `tools/build_xlsx.py`, mantenha essa estrutura e rode `python3 tests/test_xlsx.py`.
+9. Envio ao Google é de **mão única** (app → planilha), por id com versão `u`; só escreve nas colunas A:E e L:M da aba Lançamentos.
 
 ## Como trabalhar
 - Servir local: `python3 -m http.server 8765` e abrir `http://localhost:8765`.

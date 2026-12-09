@@ -375,12 +375,13 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
     <p class="muted" style="margin-top:0">Os dados ficam só neste aparelho. Exporte de vez em quando: se o navegador for limpo, os lançamentos somem.</p>
     <div class="chips">
       <button class="btn sm" id="openimp2">Importar extrato ou fatura</button>
+      <button class="btn sm" id="xxlsx">Exportar Excel (.xlsx)</button>
       <button class="btn sm ghost" id="xcsv">Exportar CSV (planilha)</button>
       <button class="btn sm ghost" id="icsv">Importar CSV da planilha</button>
       <input type="file" id="icsvf" accept=".csv,.txt,text/csv" hidden>
     </div>
     <p class="muted" id="lastbk" style="margin-bottom:0"></p>
-    <p class="muted">O CSV tem as colunas da aba <b>Lançamentos</b> da planilha (Data; Descrição; Categoria; Forma de pagamento; Valor).</p>
+    <p class="muted">O <b>Excel</b> sai no padrão da planilha modelo (abas Lançamentos, Categorias, Resumo do Mês e Visão Anual, com fórmulas e gráficos), já preenchido com os seus dados. O CSV tem só as colunas da aba <b>Lançamentos</b> (Data; Descrição; Categoria; Forma de pagamento; Valor). O arquivo é gerado aqui no aparelho e não é enviado a nenhum servidor.</p>
   </div>
 
   <div class="card">
@@ -748,6 +749,77 @@ function exportCSV(){
   [...TX()].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{const c=catOf(t.cat);rows.push([brDate(t.date),t.desc,t.cat,t.pag,t.valor.toFixed(2).replace(".",","),c.mov,c.grupo,c.nat])});
   download("meu-financeiro-lancamentos-"+today()+".csv","﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");S.lastBackup=Date.now();save();renderAll();toast("CSV exportado");
 }
+/* ---------- Exportar Excel (no padrão da planilha modelo) ---------- */
+const XLSX_URL="planilha/Meu Financeiro - Planilha de Custos.xlsx";
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=-1;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0}
+async function deflateRaw(u){const cs=new CompressionStream("deflate-raw");const w=cs.writable.getWriter();w.write(u);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function zipBuild(entries){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date();
+  const dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const[name,data]of entries){
+    const nb=enc.encode(name),crc=crc32(data);let body=data,meth=0;
+    if(typeof CompressionStream!=="undefined"){const c=await deflateRaw(data);if(c.length<data.length){body=c;meth=8}}
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,meth,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,body.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,body);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,meth,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,body.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+body.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xe=v=>String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xdec=v=>v.replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,"&");
+const xT=(r,st,v)=>v===""||v==null?`<c r="${r}" s="${st}"/>`:`<c r="${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+const xN=(r,st,v)=>v===""||v==null?`<c r="${r}" s="${st}"/>`:`<c r="${r}" s="${st}"><v>${v}</v></c>`;
+/* reescreve células de linhas 2..last; mk(col,row,estilo,textoAtualDaCelula)->xml (ou null para manter) */
+function xPatch(xml,last,cols,mk){
+  return xml.replace(/<row r="(\d+)"([^>]*)>([\s\S]*?)<\/row>/g,(m,r,at,inner)=>{r=+r;if(r<2||r>last)return m;
+    for(const col of cols){const re=new RegExp('<c r="'+col+r+'"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+      inner=inner.replace(re,(mm,a,body)=>{const st=(/ s="(\d+)"/.exec(a)||[])[1]||"0";const tx=((/<t[^>]*>([^<]*)<\/t>/.exec(body||""))||[])[1];const o=mk(col,r,st,tx==null?"":xdec(tx));return o==null?mm:o})}
+    return'<row r="'+r+'"'+at+'>'+inner+'</row>'})}
+async function exportXlsx(){
+  const btn=$("#xxlsx");
+  try{
+    if(typeof DecompressionStream==="undefined")throw new Error("Este navegador não gera .xlsx. Use o CSV.");
+    btn.disabled=true;toast("Gerando a planilha…");
+    let r;try{r=await fetch(encodeURI(XLSX_URL))}catch(e){r=null}
+    if(!r||!r.ok)throw new Error("Não consegui carregar o modelo da planilha. Abra o app com internet uma vez e tente de novo.");
+    const z=unzip(new Uint8Array(await r.arrayBuffer()));const dec=b=>new TextDecoder("utf-8").decode(b);
+    const txs=[...TX()].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+    const cap=1500,cats=CATS().slice(0,60);let aviso="";
+    const used=txs.length>cap?txs.slice(txs.length-cap):txs;
+    if(txs.length>cap)aviso+=" A planilha modelo comporta "+cap+" lançamentos: exportei os "+cap+" mais recentes.";
+    if(CATS().length>60)aviso+=" Só as 60 primeiras categorias cabem na planilha.";
+    const serial=iso=>dayN(iso)+25569;
+    const files={};const E=[];
+    for(const nm of Object.keys(z.files)){const b=await z.get(nm);if(b)E.push([nm,b])}
+    const get=n=>dec(E.find(e=>e[0]===n)[1]),set=(n,x)=>{E.find(e=>e[0]===n)[1]=new TextEncoder().encode(x)};
+    /* Lançamentos */
+    let x=get("xl/worksheets/sheet2.xml");const L=Math.max(used.length,3)+1;
+    x=xPatch(x,L,["A","B","C","D","E"],(col,row,st)=>{const t=used[row-2];
+      if(col==="A")return t?xN("A"+row,st,serial(t.date)):xT("A"+row,st,"");
+      if(col==="E")return t?xN("E"+row,st,(Math.round(t.valor*100)/100).toString()):xT("E"+row,st,"");
+      return xT(col+row,st,t?(col==="B"?t.desc:col==="C"?t.cat:t.pag):"")});
+    set("xl/worksheets/sheet2.xml",x);
+    /* Categorias + metas */
+    x=get("xl/worksheets/sheet3.xml");
+    x=xPatch(x,61,["A","B","C","D","E","H"],(col,row,st,tx)=>{const c=cats[row-2];
+      if(col==="H"){if(row>6)return null;const g=(/<c r="G(\d+)"[^>]*><is><t[^>]*>([^<]*)<\/t>/.exec(x.match(new RegExp('<row r="'+row+'"[\\s\\S]*?</row>'))[0])||[])[2];const m=g?S.metas[xdec(g)]:undefined;return m==null?null:xN("H"+row,st,(+m/100).toString())}
+      if(col==="E")return c?xN("E"+row,st,String(+c.orc||0)):xT("E"+row,st,"");
+      return xT(col+row,st,c?(col==="A"?c.name:col==="B"?c.mov:col==="C"?c.grupo:c.nat):"")});
+    set("xl/worksheets/sheet3.xml",x);
+    /* mês e ano de referência */
+    const ym=CUR||today().slice(0,7);
+    x=get("xl/worksheets/sheet4.xml");x=xPatch(x,4,["C"],(c,r,st)=>r===4?xN("C4",st,serial(ym+"-01")):null);set("xl/worksheets/sheet4.xml",x);
+    x=get("xl/worksheets/sheet5.xml");x=xPatch(x,4,["C"],(c,r,st)=>r===4?xN("C4",st,ym.slice(0,4)):null);set("xl/worksheets/sheet5.xml",x);
+    x=get("xl/worksheets/sheet1.xml");x=xPatch(x,13,["B"],(c,r,st)=>r===13?xT("B13",st,"Planilha exportada do app Meu Financeiro em "+brDate(today())+". Os dados ficam só no seu aparelho e na sua planilha."):null);set("xl/worksheets/sheet1.xml",x);
+    /* valores em cache das fórmulas são descartados: o Excel/Planilhas recalcula ao abrir */
+    for(const n of ["xl/worksheets/sheet2.xml","xl/worksheets/sheet3.xml","xl/worksheets/sheet4.xml","xl/worksheets/sheet5.xml"])set(n,get(n).replace(/(<\/f>)<v>[^<]*<\/v>/g,"$1"));
+    const blob=await zipBuild(E);
+    download("meu-financeiro-planilha-"+today()+".xlsx",blob,blob.type);
+    S.lastBackup=Date.now();save();renderAll();toast("Excel exportado: "+used.length+" lançamento"+(used.length===1?"":"s")+"."+aviso);
+  }catch(e){toast((e&&e.message)||"Não consegui gerar o Excel.")}
+  finally{btn.disabled=false}
+}
 function parseCSV(txt){
   txt=txt.replace(/^﻿/,"");const first=txt.split("\n")[0];const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?";":",";
   const rows=[];let row=[],f="",q=false;
@@ -809,7 +881,7 @@ $("#t-ajustes").addEventListener("change",e=>{
   touch(c);save();renderAjustes();fillCats($("#fcat").value);toast("Salvo");
 });
 $("#addcat").onclick=()=>{let n="Nova categoria",i=2;while(CATS().some(c=>c.name===n))n="Nova categoria "+i++;S.cats.push(touch({id:"c-"+uid(),name:n,mov:"Saída",grupo:"Estilo de vida",nat:"Variável",orc:0}));save();renderAjustes();fillCats();const ins=$$('#cated input[data-k="name"]');const l=ins[ins.length-1];l.focus();l.select()};
-$("#xcsv").onclick=exportCSV;
+$("#xcsv").onclick=exportCSV;$("#xxlsx").onclick=exportXlsx;
 $("#icsv").onclick=()=>$("#icsvf").click();$("#icsvf").onchange=e=>{const f=e.target.files[0];if(f)importCSV(f);e.target.value=""};
 $("#ssend").onclick=sendSync;
 $("#srecv").onclick=()=>$("#srecvf").click();
