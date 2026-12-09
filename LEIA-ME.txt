@@ -1,0 +1,54 @@
+MEU FINANCEIRO (iPhone, tablet Android, computador)
+
+O QUE E
+Um app que roda no navegador e, depois de instalado, funciona 100% sem internet.
+Seus lancamentos ficam guardados SO no aparelho. Nada e enviado a servidor.
+
+PASSO 1 - COLOCAR EM UM ENDERECO HTTPS (uma unica vez)
+O iPhone e o Android so instalam o app a partir de um endereco https. Esse endereco
+guarda apenas o CODIGO do app (nunca seus dados). Opcoes gratuitas:
+- GitHub Pages: crie um repositorio, envie todos os arquivos desta pasta, depois
+  Settings > Pages > Deploy from a branch > main / root. O endereco sera
+  https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/
+- Netlify (arrastar a pasta) ou Cloudflare Pages: tambem servem.
+Mantenha todos os arquivos juntos na mesma pasta (index.html, sw.js, manifest, icones).
+
+PASSO 2 - INSTALAR EM CADA APARELHO (precisa de internet so nesta hora)
+- iPhone/iPad: abra o endereco no Safari > Compartilhar > Adicionar a Tela de Inicio.
+  Abra SEMPRE pelo icone novo: ele guarda os lancamentos.
+- Tablet/celular Android: abra no Chrome > menu (tres pontos) > Instalar app.
+Depois disso pode ficar em modo aviao.
+
+SINCRONIZAR OS DOIS APARELHOS (sem internet)
+No aparelho A: Ajustes > Enviar para outro aparelho (AirDrop, Nearby Share, WhatsApp...).
+No aparelho B: abra o arquivo recebido e, no app, Ajustes > Receber de outro aparelho.
+O app une os dados sem duplicar. Alteracoes e exclusoes tambem passam.
+Se lancar gastos nos dois, faca nos dois sentidos (A para B e B para A).
+Sem arquivo? Use "Gerar e copiar texto" e "Unir texto colado" (Ajustes).
+
+ATUALIZAR O APP
+Troque os arquivos no endereco e abra o app com internet uma vez. Os dados nao se perdem.
+
+ATENCAO
+- Limpar os dados do navegador apaga os lancamentos. Exporte um backup de vez em quando.
+- Para abrir so no computador, sem instalar: de dois cliques em "Meu Financeiro.html".
+
+
+IMPORTAR EXTRATO OU FATURA (versão 4)
+- Lançar (ou Ajustes) > "Importar extrato ou fatura". Aceita CSV, XLSX, TXT e OFX.
+- Reconhece layouts de Itaú, Inter, Nubank, Santander, Bradesco, Banco do Brasil e C6. Outros bancos: indique as colunas.
+- As categorias são sugeridas por regras e pelo que você já classificou antes. Linhas em amarelo pedem conferência.
+- Duplicidade: linhas já importadas ficam bloqueadas; linhas parecidas com lançamentos manuais (mesmo valor, até 2 dias de diferença) vêm desmarcadas.
+- Pagamento de fatura não entra como gasto (as compras vêm pela fatura). Marque manualmente se quiser.
+- PDF e .xls antigo não são lidos: salve como XLSX/CSV.
+
+PLANILHA GOOGLE AUTOMATICA (versão 5)
+- Ajustes > "Planilha Google (automática)": cada lançamento, edição ou exclusão é enviado sozinho para o Google Planilhas.
+- Configuração única: Extensões > Apps Script, colar o script (botão "Copiar script" no app; o arquivo planilha-google.gs é só uma cópia de referência), implantar como App da Web (acesso: Qualquer pessoa), colar o endereço /exec no app.
+- Envio de mão única (app -> planilha). Sem internet, fica na fila e segue quando voltar.
+- Linhas digitadas direto na planilha não são apagadas nem enviadas ao app.
+
+PLANILHA MODELO
+- "Meu Financeiro - Planilha de Custos.xlsx" é o modelo base (abas Instruções, Lançamentos, Categorias, Resumo do Mês, Visão Anual).
+- Para a sincronização automática: envie ao Google Drive, abra com o Google Planilhas e apague as 3 linhas de exemplo.
+- Outro aparelho: Ajustes > Planilha Google > "Copiar link para outro aparelho" e abra/cole o link nele.
