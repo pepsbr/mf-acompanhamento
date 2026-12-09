@@ -6,14 +6,16 @@
 <title>Meu Financeiro</title>
 <meta name="theme-color" content="#F0EEE6" id="tc">
 <script>
-(function(){try{var t=JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}");var r=document.documentElement,m=t.m||"auto";r.dataset.theme=t.p||"argila";r.dataset.mode=m;if(m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-dark","")}catch(e){}})();
+(function(){try{var t=JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}");var r=document.documentElement,m=t.m||"auto";r.dataset.theme=t.p||"argila";r.dataset.mode=m;if(m==="dark"||m==="amoled"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-dark","")}catch(e){}})();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Financeiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
@@ -34,6 +36,8 @@
   --pos:#9DB57F;--neg:#E0796B;--warn:#E0B050;
   --c-ess:#7FAAD4;--c-est:#E58A6A;--c-fut:#94A878;--c-gen:#A89CCF;--c-div:#D2675A;
 }
+/* preto AMOLED: fundo #000 de verdade (economiza bateria em telas OLED) */
+:root[data-mode=amoled]{--bg:#000000;--card:#0B0B0B;--soft:#141414;--line:#262626;--mute:#9C9990}
 /* paletas (claro / escuro) */
 :root[data-theme=oliva]{--accent:#5C7040;--accent-weak:#E4EAD9}
 :root[data-theme=ceu]{--accent:#3F7AAE;--accent-weak:#DCE8F3}
@@ -341,7 +345,7 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
     <label class="f" style="margin-top:0">Paleta de cores</label>
     <div class="swatches" id="swatches"></div>
     <label class="f">Modo</label>
-    <div class="seg" id="modes" style="grid-template-columns:repeat(3,1fr)"><button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button></div>
+    <div class="seg" id="modes" style="grid-template-columns:repeat(2,1fr)"><button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button><button data-mode="amoled">Preto AMOLED</button></div>
   </div>
 
   <div class="card" id="gscard">
@@ -371,12 +375,13 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
     <p class="muted" style="margin-top:0">Os dados ficam só neste aparelho. Exporte de vez em quando: se o navegador for limpo, os lançamentos somem.</p>
     <div class="chips">
       <button class="btn sm" id="openimp2">Importar extrato ou fatura</button>
+      <button class="btn sm" id="xxlsx">Exportar Excel (.xlsx)</button>
       <button class="btn sm ghost" id="xcsv">Exportar CSV (planilha)</button>
       <button class="btn sm ghost" id="icsv">Importar CSV da planilha</button>
       <input type="file" id="icsvf" accept=".csv,.txt,text/csv" hidden>
     </div>
     <p class="muted" id="lastbk" style="margin-bottom:0"></p>
-    <p class="muted">O CSV tem as colunas da aba <b>Lançamentos</b> da planilha (Data; Descrição; Categoria; Forma de pagamento; Valor).</p>
+    <p class="muted">O <b>Excel</b> sai no padrão da planilha modelo (abas Lançamentos, Categorias, Resumo do Mês e Visão Anual, com fórmulas e gráficos), já preenchido com os seus dados. O CSV tem só as colunas da aba <b>Lançamentos</b> (Data; Descrição; Categoria; Forma de pagamento; Valor). O arquivo é gerado aqui no aparelho e não é enviado a nenhum servidor.</p>
   </div>
 
   <div class="card">
@@ -405,7 +410,7 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
   <div class="imph"><h2>Importar extrato ou fatura</h2><button type="button" class="ibtn" data-a="close" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="impb" id="impb"></div>
   <div class="impf" id="impf" hidden><div class="sum" id="impsum"></div><button type="button" class="btn" id="impgo" data-a="go">Importar</button></div>
-  <input type="file" id="imfile" accept=".csv,.txt,.xlsx,.ofx,.qfx,.xls,.htm,.html,text/csv,text/plain" hidden>
+  <input type="file" id="imfile" multiple accept=".csv,.txt,.xlsx,.ofx,.qfx,.xls,.htm,.html,text/csv,text/plain" hidden>
 </div>
 <script>
 "use strict";
@@ -491,9 +496,9 @@ function askConfirm(title,msg,ok,danger){return new Promise(res=>{const ov=docum
 /* ================= Tema ================= */
 const THEMES=[{id:"argila",n:"Argila",l:"#B9532F",d:"#D97757"},{id:"oliva",n:"Oliva",l:"#5C7040",d:"#9DB57F"},{id:"ceu",n:"Céu",l:"#3F7AAE",d:"#7FAAD4"},{id:"figo",n:"Figo",l:"#B04A70",d:"#D987A7"},{id:"urze",n:"Urze",l:"#6E62A6",d:"#A89CCF"},{id:"cacto",n:"Cacto",l:"#3C7A6B",d:"#7FB8A8"},{id:"grafite",n:"Grafite",l:"#3D3D3A",d:"#D6D3C8"}];
 let TH={p:"argila",m:"auto"};try{Object.assign(TH,JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}"))}catch(e){}
-if(!THEMES.some(t=>t.id===TH.p))TH.p="argila";if(!["auto","light","dark"].includes(TH.m))TH.m="auto";
+if(!THEMES.some(t=>t.id===TH.p))TH.p="argila";if(!["auto","light","dark","amoled"].includes(TH.m))TH.m="auto";
 const mq=matchMedia("(prefers-color-scheme: dark)");
-const isDark=()=>TH.m==="dark"||(TH.m==="auto"&&mq.matches);
+const isDark=()=>TH.m==="dark"||TH.m==="amoled"||(TH.m==="auto"&&mq.matches);
 function applyTheme(){const r=document.documentElement;r.dataset.theme=TH.p;r.dataset.mode=TH.m;r.toggleAttribute("data-dark",isDark());const tc=document.getElementById("tc");if(tc)tc.setAttribute("content",getComputedStyle(r).getPropertyValue("--bg").trim()||"#F0EEE6")}
 function saveTheme(){try{localStorage.setItem("meufinanceiro.theme",JSON.stringify(TH))}catch(e){}applyTheme();renderAppearance()}
 function renderAppearance(){
@@ -744,6 +749,77 @@ function exportCSV(){
   [...TX()].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{const c=catOf(t.cat);rows.push([brDate(t.date),t.desc,t.cat,t.pag,t.valor.toFixed(2).replace(".",","),c.mov,c.grupo,c.nat])});
   download("meu-financeiro-lancamentos-"+today()+".csv","﻿"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8");S.lastBackup=Date.now();save();renderAll();toast("CSV exportado");
 }
+/* ---------- Exportar Excel (no padrão da planilha modelo) ---------- */
+const XLSX_URL="planilha/Meu Financeiro - Planilha de Custos.xlsx";
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=-1;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^-1)>>>0}
+async function deflateRaw(u){const cs=new CompressionStream("deflate-raw");const w=cs.writable.getWriter();w.write(u);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function zipBuild(entries){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date();
+  const dt=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dd=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const[name,data]of entries){
+    const nb=enc.encode(name),crc=crc32(data);let body=data,meth=0;
+    if(typeof CompressionStream!=="undefined"){const c=await deflateRaw(data);if(c.length<data.length){body=c;meth=8}}
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,meth,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,body.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,body);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,meth,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,body.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+body.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+const xe=v=>String(v??"").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const xdec=v=>v.replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&amp;/g,"&");
+const xT=(r,st,v)=>v===""||v==null?`<c r="${r}" s="${st}"/>`:`<c r="${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+const xN=(r,st,v)=>v===""||v==null?`<c r="${r}" s="${st}"/>`:`<c r="${r}" s="${st}"><v>${v}</v></c>`;
+/* reescreve células de linhas 2..last; mk(col,row,estilo,textoAtualDaCelula)->xml (ou null para manter) */
+function xPatch(xml,last,cols,mk){
+  return xml.replace(/<row r="(\d+)"([^>]*)>([\s\S]*?)<\/row>/g,(m,r,at,inner)=>{r=+r;if(r<2||r>last)return m;
+    for(const col of cols){const re=new RegExp('<c r="'+col+r+'"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+      inner=inner.replace(re,(mm,a,body)=>{const st=(/ s="(\d+)"/.exec(a)||[])[1]||"0";const tx=((/<t[^>]*>([^<]*)<\/t>/.exec(body||""))||[])[1];const o=mk(col,r,st,tx==null?"":xdec(tx));return o==null?mm:o})}
+    return'<row r="'+r+'"'+at+'>'+inner+'</row>'})}
+async function exportXlsx(){
+  const btn=$("#xxlsx");
+  try{
+    if(typeof DecompressionStream==="undefined")throw new Error("Este navegador não gera .xlsx. Use o CSV.");
+    btn.disabled=true;toast("Gerando a planilha…");
+    let r;try{r=await fetch(encodeURI(XLSX_URL))}catch(e){r=null}
+    if(!r||!r.ok)throw new Error("Não consegui carregar o modelo da planilha. Abra o app com internet uma vez e tente de novo.");
+    const z=unzip(new Uint8Array(await r.arrayBuffer()));const dec=b=>new TextDecoder("utf-8").decode(b);
+    const txs=[...TX()].sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+    const cap=1500,cats=CATS().slice(0,60);let aviso="";
+    const used=txs.length>cap?txs.slice(txs.length-cap):txs;
+    if(txs.length>cap)aviso+=" A planilha modelo comporta "+cap+" lançamentos: exportei os "+cap+" mais recentes.";
+    if(CATS().length>60)aviso+=" Só as 60 primeiras categorias cabem na planilha.";
+    const serial=iso=>dayN(iso)+25569;
+    const files={};const E=[];
+    for(const nm of Object.keys(z.files)){const b=await z.get(nm);if(b)E.push([nm,b])}
+    const get=n=>dec(E.find(e=>e[0]===n)[1]),set=(n,x)=>{E.find(e=>e[0]===n)[1]=new TextEncoder().encode(x)};
+    /* Lançamentos */
+    let x=get("xl/worksheets/sheet2.xml");const L=Math.max(used.length,3)+1;
+    x=xPatch(x,L,["A","B","C","D","E"],(col,row,st)=>{const t=used[row-2];
+      if(col==="A")return t?xN("A"+row,st,serial(t.date)):xT("A"+row,st,"");
+      if(col==="E")return t?xN("E"+row,st,(Math.round(t.valor*100)/100).toString()):xT("E"+row,st,"");
+      return xT(col+row,st,t?(col==="B"?t.desc:col==="C"?t.cat:t.pag):"")});
+    set("xl/worksheets/sheet2.xml",x);
+    /* Categorias + metas */
+    x=get("xl/worksheets/sheet3.xml");
+    x=xPatch(x,61,["A","B","C","D","E","H"],(col,row,st,tx)=>{const c=cats[row-2];
+      if(col==="H"){if(row>6)return null;const g=(/<c r="G(\d+)"[^>]*><is><t[^>]*>([^<]*)<\/t>/.exec(x.match(new RegExp('<row r="'+row+'"[\\s\\S]*?</row>'))[0])||[])[2];const m=g?S.metas[xdec(g)]:undefined;return m==null?null:xN("H"+row,st,(+m/100).toString())}
+      if(col==="E")return c?xN("E"+row,st,String(+c.orc||0)):xT("E"+row,st,"");
+      return xT(col+row,st,c?(col==="A"?c.name:col==="B"?c.mov:col==="C"?c.grupo:c.nat):"")});
+    set("xl/worksheets/sheet3.xml",x);
+    /* mês e ano de referência */
+    const ym=CUR||today().slice(0,7);
+    x=get("xl/worksheets/sheet4.xml");x=xPatch(x,4,["C"],(c,r,st)=>r===4?xN("C4",st,serial(ym+"-01")):null);set("xl/worksheets/sheet4.xml",x);
+    x=get("xl/worksheets/sheet5.xml");x=xPatch(x,4,["C"],(c,r,st)=>r===4?xN("C4",st,ym.slice(0,4)):null);set("xl/worksheets/sheet5.xml",x);
+    x=get("xl/worksheets/sheet1.xml");x=xPatch(x,13,["B"],(c,r,st)=>r===13?xT("B13",st,"Planilha exportada do app Meu Financeiro em "+brDate(today())+". Os dados ficam só no seu aparelho e na sua planilha."):null);set("xl/worksheets/sheet1.xml",x);
+    /* valores em cache das fórmulas são descartados: o Excel/Planilhas recalcula ao abrir */
+    for(const n of ["xl/worksheets/sheet2.xml","xl/worksheets/sheet3.xml","xl/worksheets/sheet4.xml","xl/worksheets/sheet5.xml"])set(n,get(n).replace(/(<\/f>)<v>[^<]*<\/v>/g,"$1"));
+    const blob=await zipBuild(E);
+    download("meu-financeiro-planilha-"+today()+".xlsx",blob,blob.type);
+    S.lastBackup=Date.now();save();renderAll();toast("Excel exportado: "+used.length+" lançamento"+(used.length===1?"":"s")+"."+aviso);
+  }catch(e){toast((e&&e.message)||"Não consegui gerar o Excel.")}
+  finally{btn.disabled=false}
+}
 function parseCSV(txt){
   txt=txt.replace(/^﻿/,"");const first=txt.split("\n")[0];const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?";":",";
   const rows=[];let row=[],f="",q=false;
@@ -805,7 +881,7 @@ $("#t-ajustes").addEventListener("change",e=>{
   touch(c);save();renderAjustes();fillCats($("#fcat").value);toast("Salvo");
 });
 $("#addcat").onclick=()=>{let n="Nova categoria",i=2;while(CATS().some(c=>c.name===n))n="Nova categoria "+i++;S.cats.push(touch({id:"c-"+uid(),name:n,mov:"Saída",grupo:"Estilo de vida",nat:"Variável",orc:0}));save();renderAjustes();fillCats();const ins=$$('#cated input[data-k="name"]');const l=ins[ins.length-1];l.focus();l.select()};
-$("#xcsv").onclick=exportCSV;
+$("#xcsv").onclick=exportCSV;$("#xxlsx").onclick=exportXlsx;
 $("#icsv").onclick=()=>$("#icsvf").click();$("#icsvf").onchange=e=>{const f=e.target.files[0];if(f)importCSV(f);e.target.value=""};
 $("#ssend").onclick=sendSync;
 $("#srecv").onclick=()=>$("#srecvf").click();
@@ -819,7 +895,7 @@ $("#swatches").onclick=e=>{const b=e.target.closest("[data-theme]");if(b){TH.p=b
 $("#modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(b){TH.m=b.dataset.mode;saveTheme()}};
 
 /* ================= Importador de extrato / fatura ================= */
-const IMP={src:null,map:null,kind:"extrato",bank:"",known:false,items:[],rows:[],filter:"todos",stage:"pick",hash:"",name:"",err:"",canMap:false,yh:0,prior:null};
+const IMP={src:null,map:null,kind:"extrato",bank:"",known:false,items:[],rows:[],filter:"todos",stage:"pick",hash:"",name:"",err:"",canMap:false,yh:0,prior:null,queue:[],qTotal:1,qIdx:1,qN:0,qF:0,qSkip:0,qMs:{}};
 const nrm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 const dayN=iso=>Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/864e5;
 
@@ -995,17 +1071,25 @@ function extract(){
   return out}
 
 /* ---------- reconhecimento do banco ---------- */
-const BANKID={"341":"Itaú","077":"Inter","260":"Nubank","033":"Santander","237":"Bradesco","001":"Banco do Brasil","336":"C6 Bank","0341":"Itaú","0077":"Inter","0260":"Nubank","0033":"Santander","0237":"Bradesco","0001":"Banco do Brasil","0336":"C6 Bank"};
+const BANKCODES={"341":"Itaú","077":"Inter","260":"Nubank","033":"Santander","237":"Bradesco","001":"Banco do Brasil","336":"C6 Bank","104":"Caixa","748":"Sicredi","756":"Sicoob","041":"Banrisul","422":"Safra","208":"BTG Pactual","348":"XP","212":"Banco Original","290":"PagBank","323":"Mercado Pago","380":"PicPay","623":"Banco Pan","121":"Agibank","070":"BRB","003":"Banco da Amazônia","004":"Banco do Nordeste","280":"Will Bank","318":"Banco BMG","707":"Daycoval","746":"Modal","335":"Digio","536":"Neon","047":"Banese","025":"Banco Alfa","654":"Banco Digimais","655":"Votorantim","633":"Rendimento","085":"Ailos","097":"Credisis","136":"Unicred","403":"Cora","332":"Acesso Soluções","197":"Stone","461":"Asaas","301":"Dock"};
+const BANKID={};Object.keys(BANKCODES).forEach(k=>{BANKID[k]=BANKCODES[k];BANKID["0"+k]=BANKCODES[k]});
+/* nome no texto do arquivo -> banco (ordem importa: nomes mais específicos antes) */
+const BANKNAMES=[
+ [/nubank|nu pagamentos|nu financeira/,"Nubank"],[/banco inter|\binter\b|bancointer/,"Inter"],[/\bc6\b|c6 bank/,"C6 Bank"],
+ [/mercado ?pago|mercadopago/,"Mercado Pago"],[/picpay/,"PicPay"],[/pagbank|pagseguro|pag seguro/,"PagBank"],
+ [/btg/,"BTG Pactual"],[/\bxp\b|xp inc|xp investimentos/,"XP"],[/original/,"Banco Original"],[/safra/,"Safra"],
+ [/banrisul/,"Banrisul"],[/sicredi/,"Sicredi"],[/sicoob/,"Sicoob"],[/caixa economica|\bcaixa\b|\bcef\b/,"Caixa"],
+ [/will ?bank|willbank/,"Will Bank"],[/\bneon\b/,"Neon"],[/agibank|\bagi\b/,"Agibank"],[/banco pan|\bpan\b/,"Banco Pan"],
+ [/\bbmg\b/,"Banco BMG"],[/\bbrb\b/,"BRB"],[/digio/,"Digio"],[/daycoval/,"Daycoval"],[/\bmodal\b|modalmais/,"Modal"],
+ [/banese/,"Banese"],[/banco da amazonia|\bbasa\b/,"Banco da Amazônia"],[/banco do nordeste|\bbnb\b/,"Banco do Nordeste"],
+ [/unicred/,"Unicred"],[/\bcora\b/,"Cora"],[/\bstone\b/,"Stone"],[/\bnext\b/,"Next"],[/\bsuperdigital\b/,"Superdigital"],
+ [/bradesco/,"Bradesco"],[/santander/,"Santander"],[/banco do brasil|\bbb\b|bb\.com/,"Banco do Brasil"],[/itau|itaucard/,"Itaú"]
+];
+const BANKLIST=[...new Set(Object.values(BANKCODES).concat(BANKNAMES.map(x=>x[1])))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
 function sniff(s){
-  const H=nrm((s.head||[]).join(" | ")),P=nrm((s.pre||"")+" "+IMP.name);let bank="",kind=null;
+  const H=nrm((s.head||[]).join(" | ")),P=nrm((s.pre||"")+" "+IMP.name).replace(/_/g," ");let bank="",kind=null;
   if(s.bankid&&BANKID[s.bankid])bank=BANKID[s.bankid];
-  else if(/nubank|nu pagamentos|nu financeira/.test(P))bank="Nubank";
-  else if(/banco inter|\binter\b|bancointer/.test(P))bank="Inter";
-  else if(/\bc6\b|c6 bank/.test(P))bank="C6 Bank";
-  else if(/bradesco/.test(P))bank="Bradesco";
-  else if(/santander/.test(P))bank="Santander";
-  else if(/banco do brasil|\bbb\b|bb\.com/.test(P))bank="Banco do Brasil";
-  else if(/itau/.test(P))bank="Itaú";
+  else{for(const[re,nm]of BANKNAMES)if(re.test(P)){bank=nm;break}}
   if(/^date \| category \| title \| amount/.test(H)){bank=bank||"Nubank";kind="fatura"}
   else if(/data \| valor \| identificador \| descricao/.test(H)){bank=bank||"Nubank";kind="extrato"}
   else if(/data lancamento \| historico \| descricao \| valor/.test(H)){bank=bank||"Inter";kind="extrato"}
@@ -1106,6 +1190,16 @@ async function impFile(file){
   catch(e){IMP.err=(e&&e.message)||"Não consegui ler este arquivo.";IMP.stage="err"}
   impRender();
 }
+/* fila: várias faturas/extratos de uma vez; cada arquivo é revisado e importado em sequência */
+function qReset(){IMP.queue=[];IMP.qTotal=1;IMP.qIdx=1;IMP.qN=0;IMP.qF=0;IMP.qSkip=0;IMP.qMs={}}
+function impStart(files){files=[...files].filter(Boolean);if(!files.length)return;qReset();IMP.queue=files;IMP.qTotal=files.length;impNext()}
+function impNext(){
+  if(!IMP.queue.length){if(IMP.qF>0)impFinish();else{IMP.stage="pick";IMP.src=null;IMP.rows=[];impRender()}return}
+  const f=IMP.queue.shift();IMP.qIdx=IMP.qTotal-IMP.queue.length;impFile(f)}
+function impFinish(){
+  const n=IMP.qN,f=IMP.qF,sk=IMP.qSkip,ms=IMP.qMs;const top=Object.keys(ms).sort((a,b)=>ms[b]-ms[a])[0];
+  impClose();if(top)CUR=top;renderAll();
+  toast(n+" lançamento"+(n>1?"s":"")+" importado"+(n>1?"s":"")+(f>1?" de "+f+" arquivos":"")+(sk?" · "+sk+" já existiam":""))}
 function impAnalyze(){
   const s=IMP.src;IMP.canMap=false;
   if(s.ofx){IMP.items=s.ofx;IMP.map=null;const sn=sniff(s);Object.assign(IMP,{bank:sn.bank,known:sn.known,kind:sn.kind})}
@@ -1133,27 +1227,28 @@ function impGo(){
     live.add(r.k);S.txs.push(touch({id:uid(),date:r.date,desc:r.desc,cat:r.cat,pag:r.pag,valor:r.valor,k:r.k,b:lab}));n++;const ym=r.date.slice(0,7);ms[ym]=(ms[ym]||0)+1}
   if(!n){toast(skip?"Nada novo para importar: tudo já existe":"Nenhuma linha marcada");return}
   S.imports.push({h:IMP.hash,name:IMP.name,at:Date.now(),n,bank:lab});S.imports=S.imports.slice(-50);
-  save();CUR=Object.keys(ms).sort((a,b)=>ms[b]-ms[a])[0];impClose();renderAll();
-  toast(n+" lançamento"+(n>1?"s":"")+" importado"+(n>1?"s":"")+(skip?" · "+skip+" já existiam":""));
+  save();IMP.qN+=n;IMP.qF++;IMP.qSkip+=skip;for(const ym in ms)IMP.qMs[ym]=(IMP.qMs[ym]||0)+ms[ym];
+  if(IMP.queue.length){renderAll();toast(n+" importado"+(n>1?"s":"")+" de "+IMP.name+". Próximo arquivo…");impNext();return}
+  impFinish();
 }
 
 /* ---------- interface ---------- */
-function impOpen(){IMP.stage="pick";IMP.src=null;IMP.rows=[];$("#imp").hidden=false;document.body.style.overflow="hidden";impRender()}
-function impClose(){$("#imp").hidden=true;document.body.style.overflow="";IMP.src=null;IMP.rows=[];IMP.items=[]}
+function impOpen(){qReset();IMP.stage="pick";IMP.src=null;IMP.rows=[];$("#imp").hidden=false;document.body.style.overflow="hidden";impRender()}
+function impClose(){qReset();$("#imp").hidden=true;document.body.style.overflow="";IMP.src=null;IMP.rows=[];IMP.items=[]}
 const colL=j=>{let s="",n=j+1;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
 function impFoot(){
   const f=$("#impf");if(IMP.stage!=="review"){f.hidden=true;return}f.hidden=false;
   const sel=IMP.rows.filter(r=>r.on);const o=sel.filter(r=>r.mov==="Saída").reduce((a,r)=>a+r.valor,0),i=sel.filter(r=>r.mov==="Entrada").reduce((a,r)=>a+r.valor,0);
-  $("#impsum").innerHTML=`<b>${sel.length} selecionado${sel.length===1?"":"s"}</b>${fmt(o)} saídas · ${fmt(i)} entradas`;$("#impgo").disabled=!sel.length;$("#impgo").textContent=sel.length?"Importar "+sel.length:"Importar"}
+  $("#impsum").innerHTML=`<b>${sel.length} selecionado${sel.length===1?"":"s"}</b>${fmt(o)} saídas · ${fmt(i)} entradas`;$("#impgo").disabled=!sel.length;$("#impgo").textContent=sel.length?"Importar "+sel.length+(IMP.queue.length?" e continuar":""):"Importar"}
 function impRender(){
   const b=$("#impb");const keep=b.scrollTop;const st=IMP.stage;let h="";
-  if(st==="pick")h=`<div class="impw"><div class="card"><h3 class="ih">Escolha o arquivo</h3><p class="muted" style="margin-top:0">Extrato da conta ou fatura do cartão, baixado no app ou no internet banking. Tudo é lido aqui no aparelho, sem internet.</p>
-    <button type="button" class="drop" data-a="pick" id="drop"><b>Toque para escolher o arquivo</b><br><span class="muted">ou arraste e solte aqui · CSV, XLSX, TXT, OFX</span></button></div>
-    <div class="card"><h3 class="ih">Bancos reconhecidos</h3><div class="chips"><span class="pill">Itaú</span><span class="pill">Inter</span><span class="pill">Nubank</span><span class="pill">Santander</span><span class="pill">Bradesco</span><span class="pill">Banco do Brasil</span><span class="pill">C6 Bank</span></div>
-    <p class="muted" style="margin-bottom:0">Outros bancos também funcionam: se eu não achar as colunas, você indica quais são.</p></div>
+  if(st==="pick")h=`<div class="impw"><div class="card"><h3 class="ih">Escolha o(s) arquivo(s)</h3><p class="muted" style="margin-top:0">Extrato da conta ou fatura do cartão, baixado no app ou no internet banking. Tudo é lido aqui no aparelho, sem internet.</p>
+    <button type="button" class="drop" data-a="pick" id="drop"><b>Toque para escolher um ou vários arquivos</b><br><span class="muted">você pode selecionar várias faturas ou extratos de uma vez<br>ou arraste e solte aqui · CSV, XLSX, TXT, OFX</span></button></div>
+    <div class="card"><h3 class="ih">Bancos reconhecidos</h3><div class="chips">${BANKLIST.map(b=>`<span class="pill">${b}</span>`).join("")}</div>
+    <p class="muted" style="margin-bottom:0">Qualquer outro banco ou corretora também funciona: se eu não achar as colunas, você indica quais são.</p></div>
     <div class="card"><h3 class="ih">Como funciona</h3><ol class="steps muted"><li>Eu leio o arquivo e sugiro a categoria de cada linha. Marco em amarelo as que preciso que você confira.</li><li>O app lembra das suas escolhas e aplica nas próximas importações.</li><li>Linhas já importadas ou já lançadas por você não entram em duplicidade.</li><li>Pagamento de fatura não é contado como gasto, para não somar em dobro com as compras do cartão.</li></ol></div></div>`;
   else if(st==="load")h=`<div class="impw"><div class="card"><p style="margin:0">Lendo <b>${esc(IMP.name)}</b>…</p></div></div>`;
-  else if(st==="err")h=`<div class="impw"><div class="card"><h3 class="ih">Não consegui importar</h3><p>${esc(IMP.err)}</p><div class="chips"><button class="btn sm" data-a="pick">Escolher outro arquivo</button>${IMP.canMap&&IMP.src&&IMP.src.rows?`<button class="btn sm ghost" data-a="tomap">Indicar as colunas</button>`:""}</div></div></div>`;
+  else if(st==="err")h=`<div class="impw"><div class="card"><h3 class="ih">Não consegui importar</h3><p>${esc(IMP.err)}</p><div class="chips"><button class="btn sm" data-a="pick">Escolher outro arquivo</button>${IMP.queue.length||IMP.qTotal>1?`<button class="btn sm ghost" data-a="skipf">${IMP.queue.length?"Pular para o próximo":"Concluir"}</button>`:""}${IMP.canMap&&IMP.src&&IMP.src.rows?`<button class="btn sm ghost" data-a="tomap">Indicar as colunas</button>`:""}</div></div></div>`;
   else if(st==="map")h=impMapHtml();
   else if(st==="review")h=impReviewHtml();
   b.innerHTML=h;impFoot();b.scrollTop=(st==="review")?keep:0;
@@ -1162,7 +1257,7 @@ function impReviewHtml(){
   const R=IMP.rows,n=R.length;const dates=R.map(r=>r.date).sort();
   const cnt={todos:n,rev:R.filter(r=>r.conf==="rev"&&!r.st).length,dup:R.filter(r=>r.st).length};
   const nSkipFat=R.filter(r=>r.st==="skip"&&/fatura/.test(r.why)).length;
-  let h=`<div class="impw"><div class="card"><div class="ihead"><b>${esc(IMP.name)}</b></div>
+  let h=`<div class="impw"><div class="card"><div class="ihead"><b>${esc(IMP.name)}</b>${IMP.qTotal>1?`<span class="muted" style="margin-left:8px">arquivo ${IMP.qIdx} de ${IMP.qTotal}</span> <a href="#" data-a="skipf" style="color:var(--accent);font-weight:600;margin-left:8px">${IMP.queue.length?"Pular":(IMP.qF?"Concluir":"Voltar")}</a>`:""}</div>
    <p class="muted" style="margin:4px 0 10px">${IMP.known?`Layout reconhecido: <b>${esc(IMP.bank)}</b>`:`Não reconheci o banco; usei a detecção genérica`} · ${brDate(dates[0])} a ${brDate(dates[n-1])} · ${n} linhas</p>
    <label class="f" style="margin-top:0" for="ikind">Tipo do arquivo</label>
    <select id="ikind" class="in" data-a="kind"><option value="extrato"${IMP.kind==="extrato"?" selected":""}>Extrato da conta (saída é valor negativo)</option><option value="fatura"${IMP.kind==="fatura"?" selected":""}>Fatura do cartão (compra é valor positivo)</option></select>
@@ -1213,6 +1308,7 @@ $("#imp").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!
   else if(a==="tomap"){IMP.stage="map";impRender()}
   else if(a==="mapno"){IMP.stage=IMP.rows.length?"review":"err";impRender()}
   else if(a==="mapok")impMapApply();
+  else if(a==="skipf")impNext();
   else if(a==="go")impGo();
 });
 $("#imp").addEventListener("change",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a;
@@ -1220,10 +1316,10 @@ $("#imp").addEventListener("change",e=>{const t=e.target.closest("[data-a]");if(
   else if(a==="cat"){const r=IMP.rows[+t.closest(".ir").dataset.i];r.cat=t.value;r.conf="auto";r.touched=true;const n=impApplySimilar(r);impRender();if(n)toast("Apliquei também a "+n+" linha"+(n>1?"s":"")+" parecida"+(n>1?"s":""))}
   else if(a==="kind"){IMP.kind=t.value;makeRows();impRender()}
 });
-$("#imfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impFile(f)};
+$("#imfile").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length>1)impStart(fs);else if(fs.length){qReset();impFile(fs[0])}};
 const impv=$("#imp");
 ["dragover","dragenter"].forEach(ev=>impv.addEventListener(ev,e=>{e.preventDefault()}));
-impv.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)impFile(f)});
+impv.addEventListener("drop",e=>{e.preventDefault();const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(fs.length>1)impStart(fs);else if(fs.length){qReset();impFile(fs[0])}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#imp").hidden&&!document.querySelector(".ov"))impClose()});
 $("#openimp").onclick=impOpen;$("#openimp2").onclick=impOpen;
 
