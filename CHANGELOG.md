@@ -1,4 +1,5 @@
 # Histórico de versões
+- **v5.2**: tema Preto AMOLED (fundo #000); conjunto de ícones completo (favicon.ico, SVG, 32/144/256/384, `id` e categorias no manifest); importador reconhece ~45 bancos, fintechs e corretoras (código OFX e nome no arquivo) e mantém a leitura genérica para qualquer outro.
 - **v5.1**: planilha modelo no pacote; "Copiar link para outro aparelho"; nome do pacote "Meu Financeiro".
 - **v5**: envio automático para Google Planilhas (Apps Script), fila offline, senha gerada pelo app.
 - **v4**: importação de extrato e fatura (CSV, XLSX, TXT, OFX), 7 bancos, classificação automática, anti-duplicidade.

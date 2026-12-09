@@ -36,7 +36,7 @@ ATENCAO
 
 IMPORTAR EXTRATO OU FATURA (versão 4)
 - Lançar (ou Ajustes) > "Importar extrato ou fatura". Aceita CSV, XLSX, TXT e OFX.
-- Reconhece layouts de Itaú, Inter, Nubank, Santander, Bradesco, Banco do Brasil e C6. Outros bancos: indique as colunas.
+- Reconhece layouts de Itaú, Inter, Nubank, Santander, Bradesco, Banco do Brasil, C6, Caixa, Mercado Pago, PicPay, XP, Sicredi, Sicoob e dezenas de outros bancos e corretoras. Se algum layout não for reconhecido, indique as colunas.
 - As categorias são sugeridas por regras e pelo que você já classificou antes. Linhas em amarelo pedem conferência.
 - Duplicidade: linhas já importadas ficam bloqueadas; linhas parecidas com lançamentos manuais (mesmo valor, até 2 dias de diferença) vêm desmarcadas.
 - Pagamento de fatura não entra como gasto (as compras vêm pela fatura). Marque manualmente se quiser.

@@ -6,14 +6,16 @@
 <title>Meu Financeiro</title>
 <meta name="theme-color" content="#F0EEE6" id="tc">
 <script>
-(function(){try{var t=JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}");var r=document.documentElement,m=t.m||"auto";r.dataset.theme=t.p||"argila";r.dataset.mode=m;if(m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-dark","")}catch(e){}})();
+(function(){try{var t=JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}");var r=document.documentElement,m=t.m||"auto";r.dataset.theme=t.p||"argila";r.dataset.mode=m;if(m==="dark"||m==="amoled"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches))r.setAttribute("data-dark","")}catch(e){}})();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Financeiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
@@ -34,6 +36,8 @@
   --pos:#9DB57F;--neg:#E0796B;--warn:#E0B050;
   --c-ess:#7FAAD4;--c-est:#E58A6A;--c-fut:#94A878;--c-gen:#A89CCF;--c-div:#D2675A;
 }
+/* preto AMOLED: fundo #000 de verdade (economiza bateria em telas OLED) */
+:root[data-mode=amoled]{--bg:#000000;--card:#0B0B0B;--soft:#141414;--line:#262626;--mute:#9C9990}
 /* paletas (claro / escuro) */
 :root[data-theme=oliva]{--accent:#5C7040;--accent-weak:#E4EAD9}
 :root[data-theme=ceu]{--accent:#3F7AAE;--accent-weak:#DCE8F3}
@@ -341,7 +345,7 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
     <label class="f" style="margin-top:0">Paleta de cores</label>
     <div class="swatches" id="swatches"></div>
     <label class="f">Modo</label>
-    <div class="seg" id="modes" style="grid-template-columns:repeat(3,1fr)"><button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button></div>
+    <div class="seg" id="modes" style="grid-template-columns:repeat(2,1fr)"><button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button><button data-mode="amoled">Preto AMOLED</button></div>
   </div>
 
   <div class="card" id="gscard">
@@ -491,9 +495,9 @@ function askConfirm(title,msg,ok,danger){return new Promise(res=>{const ov=docum
 /* ================= Tema ================= */
 const THEMES=[{id:"argila",n:"Argila",l:"#B9532F",d:"#D97757"},{id:"oliva",n:"Oliva",l:"#5C7040",d:"#9DB57F"},{id:"ceu",n:"Céu",l:"#3F7AAE",d:"#7FAAD4"},{id:"figo",n:"Figo",l:"#B04A70",d:"#D987A7"},{id:"urze",n:"Urze",l:"#6E62A6",d:"#A89CCF"},{id:"cacto",n:"Cacto",l:"#3C7A6B",d:"#7FB8A8"},{id:"grafite",n:"Grafite",l:"#3D3D3A",d:"#D6D3C8"}];
 let TH={p:"argila",m:"auto"};try{Object.assign(TH,JSON.parse(localStorage.getItem("meufinanceiro.theme")||"{}"))}catch(e){}
-if(!THEMES.some(t=>t.id===TH.p))TH.p="argila";if(!["auto","light","dark"].includes(TH.m))TH.m="auto";
+if(!THEMES.some(t=>t.id===TH.p))TH.p="argila";if(!["auto","light","dark","amoled"].includes(TH.m))TH.m="auto";
 const mq=matchMedia("(prefers-color-scheme: dark)");
-const isDark=()=>TH.m==="dark"||(TH.m==="auto"&&mq.matches);
+const isDark=()=>TH.m==="dark"||TH.m==="amoled"||(TH.m==="auto"&&mq.matches);
 function applyTheme(){const r=document.documentElement;r.dataset.theme=TH.p;r.dataset.mode=TH.m;r.toggleAttribute("data-dark",isDark());const tc=document.getElementById("tc");if(tc)tc.setAttribute("content",getComputedStyle(r).getPropertyValue("--bg").trim()||"#F0EEE6")}
 function saveTheme(){try{localStorage.setItem("meufinanceiro.theme",JSON.stringify(TH))}catch(e){}applyTheme();renderAppearance()}
 function renderAppearance(){
@@ -995,17 +999,25 @@ function extract(){
   return out}
 
 /* ---------- reconhecimento do banco ---------- */
-const BANKID={"341":"Itaú","077":"Inter","260":"Nubank","033":"Santander","237":"Bradesco","001":"Banco do Brasil","336":"C6 Bank","0341":"Itaú","0077":"Inter","0260":"Nubank","0033":"Santander","0237":"Bradesco","0001":"Banco do Brasil","0336":"C6 Bank"};
+const BANKCODES={"341":"Itaú","077":"Inter","260":"Nubank","033":"Santander","237":"Bradesco","001":"Banco do Brasil","336":"C6 Bank","104":"Caixa","748":"Sicredi","756":"Sicoob","041":"Banrisul","422":"Safra","208":"BTG Pactual","348":"XP","212":"Banco Original","290":"PagBank","323":"Mercado Pago","380":"PicPay","623":"Banco Pan","121":"Agibank","070":"BRB","003":"Banco da Amazônia","004":"Banco do Nordeste","280":"Will Bank","318":"Banco BMG","707":"Daycoval","746":"Modal","335":"Digio","536":"Neon","047":"Banese","025":"Banco Alfa","654":"Banco Digimais","655":"Votorantim","633":"Rendimento","085":"Ailos","097":"Credisis","136":"Unicred","403":"Cora","332":"Acesso Soluções","197":"Stone","461":"Asaas","301":"Dock"};
+const BANKID={};Object.keys(BANKCODES).forEach(k=>{BANKID[k]=BANKCODES[k];BANKID["0"+k]=BANKCODES[k]});
+/* nome no texto do arquivo -> banco (ordem importa: nomes mais específicos antes) */
+const BANKNAMES=[
+ [/nubank|nu pagamentos|nu financeira/,"Nubank"],[/banco inter|\binter\b|bancointer/,"Inter"],[/\bc6\b|c6 bank/,"C6 Bank"],
+ [/mercado ?pago|mercadopago/,"Mercado Pago"],[/picpay/,"PicPay"],[/pagbank|pagseguro|pag seguro/,"PagBank"],
+ [/btg/,"BTG Pactual"],[/\bxp\b|xp inc|xp investimentos/,"XP"],[/original/,"Banco Original"],[/safra/,"Safra"],
+ [/banrisul/,"Banrisul"],[/sicredi/,"Sicredi"],[/sicoob/,"Sicoob"],[/caixa economica|\bcaixa\b|\bcef\b/,"Caixa"],
+ [/will ?bank|willbank/,"Will Bank"],[/\bneon\b/,"Neon"],[/agibank|\bagi\b/,"Agibank"],[/banco pan|\bpan\b/,"Banco Pan"],
+ [/\bbmg\b/,"Banco BMG"],[/\bbrb\b/,"BRB"],[/digio/,"Digio"],[/daycoval/,"Daycoval"],[/\bmodal\b|modalmais/,"Modal"],
+ [/banese/,"Banese"],[/banco da amazonia|\bbasa\b/,"Banco da Amazônia"],[/banco do nordeste|\bbnb\b/,"Banco do Nordeste"],
+ [/unicred/,"Unicred"],[/\bcora\b/,"Cora"],[/\bstone\b/,"Stone"],[/\bnext\b/,"Next"],[/\bsuperdigital\b/,"Superdigital"],
+ [/bradesco/,"Bradesco"],[/santander/,"Santander"],[/banco do brasil|\bbb\b|bb\.com/,"Banco do Brasil"],[/itau|itaucard/,"Itaú"]
+];
+const BANKLIST=[...new Set(Object.values(BANKCODES).concat(BANKNAMES.map(x=>x[1])))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
 function sniff(s){
-  const H=nrm((s.head||[]).join(" | ")),P=nrm((s.pre||"")+" "+IMP.name);let bank="",kind=null;
+  const H=nrm((s.head||[]).join(" | ")),P=nrm((s.pre||"")+" "+IMP.name).replace(/_/g," ");let bank="",kind=null;
   if(s.bankid&&BANKID[s.bankid])bank=BANKID[s.bankid];
-  else if(/nubank|nu pagamentos|nu financeira/.test(P))bank="Nubank";
-  else if(/banco inter|\binter\b|bancointer/.test(P))bank="Inter";
-  else if(/\bc6\b|c6 bank/.test(P))bank="C6 Bank";
-  else if(/bradesco/.test(P))bank="Bradesco";
-  else if(/santander/.test(P))bank="Santander";
-  else if(/banco do brasil|\bbb\b|bb\.com/.test(P))bank="Banco do Brasil";
-  else if(/itau/.test(P))bank="Itaú";
+  else{for(const[re,nm]of BANKNAMES)if(re.test(P)){bank=nm;break}}
   if(/^date \| category \| title \| amount/.test(H)){bank=bank||"Nubank";kind="fatura"}
   else if(/data \| valor \| identificador \| descricao/.test(H)){bank=bank||"Nubank";kind="extrato"}
   else if(/data lancamento \| historico \| descricao \| valor/.test(H)){bank=bank||"Inter";kind="extrato"}
@@ -1149,8 +1161,8 @@ function impRender(){
   const b=$("#impb");const keep=b.scrollTop;const st=IMP.stage;let h="";
   if(st==="pick")h=`<div class="impw"><div class="card"><h3 class="ih">Escolha o arquivo</h3><p class="muted" style="margin-top:0">Extrato da conta ou fatura do cartão, baixado no app ou no internet banking. Tudo é lido aqui no aparelho, sem internet.</p>
     <button type="button" class="drop" data-a="pick" id="drop"><b>Toque para escolher o arquivo</b><br><span class="muted">ou arraste e solte aqui · CSV, XLSX, TXT, OFX</span></button></div>
-    <div class="card"><h3 class="ih">Bancos reconhecidos</h3><div class="chips"><span class="pill">Itaú</span><span class="pill">Inter</span><span class="pill">Nubank</span><span class="pill">Santander</span><span class="pill">Bradesco</span><span class="pill">Banco do Brasil</span><span class="pill">C6 Bank</span></div>
-    <p class="muted" style="margin-bottom:0">Outros bancos também funcionam: se eu não achar as colunas, você indica quais são.</p></div>
+    <div class="card"><h3 class="ih">Bancos reconhecidos</h3><div class="chips">${BANKLIST.map(b=>`<span class="pill">${b}</span>`).join("")}</div>
+    <p class="muted" style="margin-bottom:0">Qualquer outro banco ou corretora também funciona: se eu não achar as colunas, você indica quais são.</p></div>
     <div class="card"><h3 class="ih">Como funciona</h3><ol class="steps muted"><li>Eu leio o arquivo e sugiro a categoria de cada linha. Marco em amarelo as que preciso que você confira.</li><li>O app lembra das suas escolhas e aplica nas próximas importações.</li><li>Linhas já importadas ou já lançadas por você não entram em duplicidade.</li><li>Pagamento de fatura não é contado como gasto, para não somar em dobro com as compras do cartão.</li></ol></div></div>`;
   else if(st==="load")h=`<div class="impw"><div class="card"><p style="margin:0">Lendo <b>${esc(IMP.name)}</b>…</p></div></div>`;
   else if(st==="err")h=`<div class="impw"><div class="card"><h3 class="ih">Não consegui importar</h3><p>${esc(IMP.err)}</p><div class="chips"><button class="btn sm" data-a="pick">Escolher outro arquivo</button>${IMP.canMap&&IMP.src&&IMP.src.rows?`<button class="btn sm ghost" data-a="tomap">Indicar as colunas</button>`:""}</div></div></div>`;

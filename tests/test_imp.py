@@ -1,7 +1,7 @@
 import os
 import sys,json
 from playwright.sync_api import sync_playwright
-files=sys.argv[1:] or ["nubank_fatura.csv","nubank_conta.csv","inter_extrato.csv","inter_fatura.csv","itau_extrato.xlsx","santander.txt","bradesco.csv","bb.csv","c6_extrato.csv","c6_fatura.csv","conta.ofx"]
+files=sys.argv[1:] or ["nubank_fatura.csv","nubank_conta.csv","inter_extrato.csv","inter_fatura.csv","itau_extrato.xlsx","santander.txt","bradesco.csv","bb.csv","c6_extrato.csv","c6_fatura.csv","conta.ofx","caixa.csv","mercadopago.csv","xp_fatura.csv","picpay.csv"]
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(viewport={"width":420,"height":900})
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)));pg.on("console",lambda m:errs.append(m.text) if m.type=="error" else None)

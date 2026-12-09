@@ -1,6 +1,6 @@
 # Meu Financeiro
 
-Controle financeiro pessoal que funciona offline, instalável no celular. Lançamentos semanais, painel mensal, importação de extrato e fatura (Itaú, Inter, Nubank, Santander, Bradesco, Banco do Brasil e C6), sincronização entre aparelhos por arquivo e envio automático opcional para o Google Planilhas.
+Controle financeiro pessoal que funciona offline, instalável no celular. Lançamentos semanais, painel mensal, importação de extrato e fatura (Itaú, Inter, Nubank, Santander, Bradesco, Banco do Brasil, C6, Caixa, Mercado Pago, PicPay, XP, Sicredi, Sicoob e dezenas de outros; qualquer layout CSV/XLSX/OFX funciona), sincronização entre aparelhos por arquivo e envio automático opcional para o Google Planilhas.
 
 ## Rodar
 ```
