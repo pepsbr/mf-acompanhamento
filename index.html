@@ -409,7 +409,7 @@ textarea.in{height:96px;padding:10px 12px;font:12px/1.4 ui-monospace,Menlo,Conso
   <div class="imph"><h2>Importar extrato ou fatura</h2><button type="button" class="ibtn" data-a="close" aria-label="Fechar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="impb" id="impb"></div>
   <div class="impf" id="impf" hidden><div class="sum" id="impsum"></div><button type="button" class="btn" id="impgo" data-a="go">Importar</button></div>
-  <input type="file" id="imfile" accept=".csv,.txt,.xlsx,.ofx,.qfx,.xls,.htm,.html,text/csv,text/plain" hidden>
+  <input type="file" id="imfile" multiple accept=".csv,.txt,.xlsx,.ofx,.qfx,.xls,.htm,.html,text/csv,text/plain" hidden>
 </div>
 <script>
 "use strict";
@@ -823,7 +823,7 @@ $("#swatches").onclick=e=>{const b=e.target.closest("[data-theme]");if(b){TH.p=b
 $("#modes").onclick=e=>{const b=e.target.closest("[data-mode]");if(b){TH.m=b.dataset.mode;saveTheme()}};
 
 /* ================= Importador de extrato / fatura ================= */
-const IMP={src:null,map:null,kind:"extrato",bank:"",known:false,items:[],rows:[],filter:"todos",stage:"pick",hash:"",name:"",err:"",canMap:false,yh:0,prior:null};
+const IMP={src:null,map:null,kind:"extrato",bank:"",known:false,items:[],rows:[],filter:"todos",stage:"pick",hash:"",name:"",err:"",canMap:false,yh:0,prior:null,queue:[],qTotal:1,qIdx:1,qN:0,qF:0,qSkip:0,qMs:{}};
 const nrm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 const dayN=iso=>Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))/864e5;
 
@@ -1118,6 +1118,16 @@ async function impFile(file){
   catch(e){IMP.err=(e&&e.message)||"Não consegui ler este arquivo.";IMP.stage="err"}
   impRender();
 }
+/* fila: várias faturas/extratos de uma vez; cada arquivo é revisado e importado em sequência */
+function qReset(){IMP.queue=[];IMP.qTotal=1;IMP.qIdx=1;IMP.qN=0;IMP.qF=0;IMP.qSkip=0;IMP.qMs={}}
+function impStart(files){files=[...files].filter(Boolean);if(!files.length)return;qReset();IMP.queue=files;IMP.qTotal=files.length;impNext()}
+function impNext(){
+  if(!IMP.queue.length){if(IMP.qF>0)impFinish();else{IMP.stage="pick";IMP.src=null;IMP.rows=[];impRender()}return}
+  const f=IMP.queue.shift();IMP.qIdx=IMP.qTotal-IMP.queue.length;impFile(f)}
+function impFinish(){
+  const n=IMP.qN,f=IMP.qF,sk=IMP.qSkip,ms=IMP.qMs;const top=Object.keys(ms).sort((a,b)=>ms[b]-ms[a])[0];
+  impClose();if(top)CUR=top;renderAll();
+  toast(n+" lançamento"+(n>1?"s":"")+" importado"+(n>1?"s":"")+(f>1?" de "+f+" arquivos":"")+(sk?" · "+sk+" já existiam":""))}
 function impAnalyze(){
   const s=IMP.src;IMP.canMap=false;
   if(s.ofx){IMP.items=s.ofx;IMP.map=null;const sn=sniff(s);Object.assign(IMP,{bank:sn.bank,known:sn.known,kind:sn.kind})}
@@ -1145,27 +1155,28 @@ function impGo(){
     live.add(r.k);S.txs.push(touch({id:uid(),date:r.date,desc:r.desc,cat:r.cat,pag:r.pag,valor:r.valor,k:r.k,b:lab}));n++;const ym=r.date.slice(0,7);ms[ym]=(ms[ym]||0)+1}
   if(!n){toast(skip?"Nada novo para importar: tudo já existe":"Nenhuma linha marcada");return}
   S.imports.push({h:IMP.hash,name:IMP.name,at:Date.now(),n,bank:lab});S.imports=S.imports.slice(-50);
-  save();CUR=Object.keys(ms).sort((a,b)=>ms[b]-ms[a])[0];impClose();renderAll();
-  toast(n+" lançamento"+(n>1?"s":"")+" importado"+(n>1?"s":"")+(skip?" · "+skip+" já existiam":""));
+  save();IMP.qN+=n;IMP.qF++;IMP.qSkip+=skip;for(const ym in ms)IMP.qMs[ym]=(IMP.qMs[ym]||0)+ms[ym];
+  if(IMP.queue.length){renderAll();toast(n+" importado"+(n>1?"s":"")+" de "+IMP.name+". Próximo arquivo…");impNext();return}
+  impFinish();
 }
 
 /* ---------- interface ---------- */
-function impOpen(){IMP.stage="pick";IMP.src=null;IMP.rows=[];$("#imp").hidden=false;document.body.style.overflow="hidden";impRender()}
-function impClose(){$("#imp").hidden=true;document.body.style.overflow="";IMP.src=null;IMP.rows=[];IMP.items=[]}
+function impOpen(){qReset();IMP.stage="pick";IMP.src=null;IMP.rows=[];$("#imp").hidden=false;document.body.style.overflow="hidden";impRender()}
+function impClose(){qReset();$("#imp").hidden=true;document.body.style.overflow="";IMP.src=null;IMP.rows=[];IMP.items=[]}
 const colL=j=>{let s="",n=j+1;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
 function impFoot(){
   const f=$("#impf");if(IMP.stage!=="review"){f.hidden=true;return}f.hidden=false;
   const sel=IMP.rows.filter(r=>r.on);const o=sel.filter(r=>r.mov==="Saída").reduce((a,r)=>a+r.valor,0),i=sel.filter(r=>r.mov==="Entrada").reduce((a,r)=>a+r.valor,0);
-  $("#impsum").innerHTML=`<b>${sel.length} selecionado${sel.length===1?"":"s"}</b>${fmt(o)} saídas · ${fmt(i)} entradas`;$("#impgo").disabled=!sel.length;$("#impgo").textContent=sel.length?"Importar "+sel.length:"Importar"}
+  $("#impsum").innerHTML=`<b>${sel.length} selecionado${sel.length===1?"":"s"}</b>${fmt(o)} saídas · ${fmt(i)} entradas`;$("#impgo").disabled=!sel.length;$("#impgo").textContent=sel.length?"Importar "+sel.length+(IMP.queue.length?" e continuar":""):"Importar"}
 function impRender(){
   const b=$("#impb");const keep=b.scrollTop;const st=IMP.stage;let h="";
-  if(st==="pick")h=`<div class="impw"><div class="card"><h3 class="ih">Escolha o arquivo</h3><p class="muted" style="margin-top:0">Extrato da conta ou fatura do cartão, baixado no app ou no internet banking. Tudo é lido aqui no aparelho, sem internet.</p>
-    <button type="button" class="drop" data-a="pick" id="drop"><b>Toque para escolher o arquivo</b><br><span class="muted">ou arraste e solte aqui · CSV, XLSX, TXT, OFX</span></button></div>
+  if(st==="pick")h=`<div class="impw"><div class="card"><h3 class="ih">Escolha o(s) arquivo(s)</h3><p class="muted" style="margin-top:0">Extrato da conta ou fatura do cartão, baixado no app ou no internet banking. Tudo é lido aqui no aparelho, sem internet.</p>
+    <button type="button" class="drop" data-a="pick" id="drop"><b>Toque para escolher um ou vários arquivos</b><br><span class="muted">você pode selecionar várias faturas ou extratos de uma vez<br>ou arraste e solte aqui · CSV, XLSX, TXT, OFX</span></button></div>
     <div class="card"><h3 class="ih">Bancos reconhecidos</h3><div class="chips">${BANKLIST.map(b=>`<span class="pill">${b}</span>`).join("")}</div>
     <p class="muted" style="margin-bottom:0">Qualquer outro banco ou corretora também funciona: se eu não achar as colunas, você indica quais são.</p></div>
     <div class="card"><h3 class="ih">Como funciona</h3><ol class="steps muted"><li>Eu leio o arquivo e sugiro a categoria de cada linha. Marco em amarelo as que preciso que você confira.</li><li>O app lembra das suas escolhas e aplica nas próximas importações.</li><li>Linhas já importadas ou já lançadas por você não entram em duplicidade.</li><li>Pagamento de fatura não é contado como gasto, para não somar em dobro com as compras do cartão.</li></ol></div></div>`;
   else if(st==="load")h=`<div class="impw"><div class="card"><p style="margin:0">Lendo <b>${esc(IMP.name)}</b>…</p></div></div>`;
-  else if(st==="err")h=`<div class="impw"><div class="card"><h3 class="ih">Não consegui importar</h3><p>${esc(IMP.err)}</p><div class="chips"><button class="btn sm" data-a="pick">Escolher outro arquivo</button>${IMP.canMap&&IMP.src&&IMP.src.rows?`<button class="btn sm ghost" data-a="tomap">Indicar as colunas</button>`:""}</div></div></div>`;
+  else if(st==="err")h=`<div class="impw"><div class="card"><h3 class="ih">Não consegui importar</h3><p>${esc(IMP.err)}</p><div class="chips"><button class="btn sm" data-a="pick">Escolher outro arquivo</button>${IMP.queue.length||IMP.qTotal>1?`<button class="btn sm ghost" data-a="skipf">${IMP.queue.length?"Pular para o próximo":"Concluir"}</button>`:""}${IMP.canMap&&IMP.src&&IMP.src.rows?`<button class="btn sm ghost" data-a="tomap">Indicar as colunas</button>`:""}</div></div></div>`;
   else if(st==="map")h=impMapHtml();
   else if(st==="review")h=impReviewHtml();
   b.innerHTML=h;impFoot();b.scrollTop=(st==="review")?keep:0;
@@ -1174,7 +1185,7 @@ function impReviewHtml(){
   const R=IMP.rows,n=R.length;const dates=R.map(r=>r.date).sort();
   const cnt={todos:n,rev:R.filter(r=>r.conf==="rev"&&!r.st).length,dup:R.filter(r=>r.st).length};
   const nSkipFat=R.filter(r=>r.st==="skip"&&/fatura/.test(r.why)).length;
-  let h=`<div class="impw"><div class="card"><div class="ihead"><b>${esc(IMP.name)}</b></div>
+  let h=`<div class="impw"><div class="card"><div class="ihead"><b>${esc(IMP.name)}</b>${IMP.qTotal>1?`<span class="muted" style="margin-left:8px">arquivo ${IMP.qIdx} de ${IMP.qTotal}</span> <a href="#" data-a="skipf" style="color:var(--accent);font-weight:600;margin-left:8px">${IMP.queue.length?"Pular":(IMP.qF?"Concluir":"Voltar")}</a>`:""}</div>
    <p class="muted" style="margin:4px 0 10px">${IMP.known?`Layout reconhecido: <b>${esc(IMP.bank)}</b>`:`Não reconheci o banco; usei a detecção genérica`} · ${brDate(dates[0])} a ${brDate(dates[n-1])} · ${n} linhas</p>
    <label class="f" style="margin-top:0" for="ikind">Tipo do arquivo</label>
    <select id="ikind" class="in" data-a="kind"><option value="extrato"${IMP.kind==="extrato"?" selected":""}>Extrato da conta (saída é valor negativo)</option><option value="fatura"${IMP.kind==="fatura"?" selected":""}>Fatura do cartão (compra é valor positivo)</option></select>
@@ -1225,6 +1236,7 @@ $("#imp").addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!
   else if(a==="tomap"){IMP.stage="map";impRender()}
   else if(a==="mapno"){IMP.stage=IMP.rows.length?"review":"err";impRender()}
   else if(a==="mapok")impMapApply();
+  else if(a==="skipf")impNext();
   else if(a==="go")impGo();
 });
 $("#imp").addEventListener("change",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a;
@@ -1232,10 +1244,10 @@ $("#imp").addEventListener("change",e=>{const t=e.target.closest("[data-a]");if(
   else if(a==="cat"){const r=IMP.rows[+t.closest(".ir").dataset.i];r.cat=t.value;r.conf="auto";r.touched=true;const n=impApplySimilar(r);impRender();if(n)toast("Apliquei também a "+n+" linha"+(n>1?"s":"")+" parecida"+(n>1?"s":""))}
   else if(a==="kind"){IMP.kind=t.value;makeRows();impRender()}
 });
-$("#imfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)impFile(f)};
+$("#imfile").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(fs.length>1)impStart(fs);else if(fs.length){qReset();impFile(fs[0])}};
 const impv=$("#imp");
 ["dragover","dragenter"].forEach(ev=>impv.addEventListener(ev,e=>{e.preventDefault()}));
-impv.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)impFile(f)});
+impv.addEventListener("drop",e=>{e.preventDefault();const fs=e.dataTransfer?[...e.dataTransfer.files]:[];if(fs.length>1)impStart(fs);else if(fs.length){qReset();impFile(fs[0])}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#imp").hidden&&!document.querySelector(".ov"))impClose()});
 $("#openimp").onclick=impOpen;$("#openimp2").onclick=impOpen;
 

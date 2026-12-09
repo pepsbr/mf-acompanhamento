@@ -1,4 +1,4 @@
-const V = "mf-v6";
+const V = "mf-v7";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico", "icon.svg", "icon-32.png", "icon-144.png", "icon-256.png", "icon-384.png"];
 
 self.addEventListener("install", e => {
